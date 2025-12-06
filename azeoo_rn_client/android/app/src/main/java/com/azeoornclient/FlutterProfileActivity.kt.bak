@@ -1,0 +1,62 @@
+package com.azeoornclient
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import io.flutter.embedding.android.FlutterFragment
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.MethodChannel
+
+class FlutterProfileActivity : AppCompatActivity() {
+    companion object {
+        const val ENGINE_ID = "azeoo_profile_engine"
+        const val EXTRA_USER_ID = "userId"
+
+        fun createIntent(context: Context, userId: String): Intent {
+            return Intent(context, FlutterProfileActivity::class.java).apply {
+                putExtra(EXTRA_USER_ID, userId)
+            }
+        }
+    }
+
+    private lateinit var flutterEngine: FlutterEngine
+    private lateinit var userId: String
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        
+        userId = intent.getStringExtra(EXTRA_USER_ID) ?: "1"
+
+        // Initialize Flutter Engine
+        flutterEngine = FlutterEngineCache.getInstance().get(ENGINE_ID)
+            ?: FlutterEngine(this).also { engine ->
+                engine.dartExecutor.executeDartEntrypoint(
+                    DartExecutor.DartEntrypoint.createDefault()
+                )
+                FlutterEngineCache.getInstance().put(ENGINE_ID, engine)
+            }
+
+        // Pass userId to Flutter via method channel (works for both cached and new engines)
+        // Use post to ensure engine is ready
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                "com.azeoornclient/userId"
+            ).invokeMethod("setUserId", userId)
+        }
+
+        // Create FlutterFragment
+        val flutterFragment = FlutterFragment.withCachedEngine(ENGINE_ID)
+            .shouldAttachEngineToActivity(true)
+            .build<FlutterFragment>()
+
+        supportFragmentManager
+            .beginTransaction()
+            .replace(android.R.id.content, flutterFragment)
+            .commit()
+    }
+}
+

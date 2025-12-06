@@ -1,0 +1,20 @@
+rootProject.name = 'azeoo_rn_client'
+apply from: file("../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"); applyNativeModulesSettingsGradle(settings)
+include ':app'
+includeBuild('../node_modules/@react-native/gradle-plugin')
+
+def flutterProjectRoot = rootDir.parentFile
+def plugins = new Properties()
+def flutterPropertiesFile = new File(flutterProjectRoot, '.flutter-plugins')
+if (flutterPropertiesFile.exists()) {
+    flutterPropertiesFile.withReader('UTF-8') { reader -> plugins.load(reader) }
+}
+
+plugins.each { name, path ->
+    def pluginDirectory = flutterProjectRoot.toPath().resolve(path).resolve('android').toFile()
+    include ":$name"
+    project(":$name").projectDir = pluginDirectory
+}
+
+
+
